@@ -4,48 +4,47 @@
 <meta charset="utf-8">
 <title>Agent Hands</title>
 <style>
-  body { font: 15px/1.5 system-ui, sans-serif; background:#111; color:#eee; padding:40px; max-width:720px; margin:0 auto; }
+  body { font: 15px/1.5 system-ui, sans-serif; background:#111; color:#eee; padding:40px; max-width:760px; margin:0 auto; }
   h1 { font-size:22px; margin:0 0 4px; }
   .sub { color:#888; margin-bottom:24px; }
   code { background:#1e1e1e; padding:2px 6px; border-radius:4px; color:#7ee787; }
   pre { background:#1e1e1e; padding:14px; border-radius:8px; overflow:auto; color:#7ee787; }
-  a { color:#7aa2f7; }
   .card { background:#171717; border:1px solid #262626; border-radius:10px; padding:16px 18px; margin:14px 0; }
   .badge { display:inline-block; font-size:12px; color:#9ece6a; border:1px solid #2ea043; border-radius:999px; padding:2px 10px; margin-left:8px; vertical-align:middle; }
 </style>
 </head>
 <body>
-<h1>Agent Hands <span class="badge">Chrome 158</span></h1>
-<div class="sub">Настоящий Chrome для агента. Управление — по Chrome DevTools Protocol.</div>
+<h1>Agent Hands <span class="badge">Brave 1.100</span></h1>
+<div class="sub">Браузер агента: Brave (Chromium), постоянный профиль, управление по CDP. GPU не нужен.</div>
 
 <div class="card">
-  <b>CDP-эндпоинт</b>
-  <pre id="cdp">…</pre>
-  <div class="sub" style="margin:0">Порт 9223 на этой машине. <a id="cdplink" href="#" target="_blank" rel="noreferrer">Открыть /json/version</a></div>
+  <b>CDP — только внутри docker-сети</b>
+  <pre>docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' agent-hands_browser_1
+ssh -N -L 9223:&lt;ip-контейнера&gt;:9223 umbrel@&lt;umbrel&gt;
+curl -s http://127.0.0.1:9223/json/version</pre>
+  <div class="sub" style="margin:0">В LAN порт 9223 не публикуется. В ответе <code>"Browser": "Chrome/…"</code> — это нормально: Brave представляется как Chrome/158.</div>
 </div>
 
 <div class="card">
-  <b>Проверка</b>
-  <pre id="cmd">…</pre>
-  <div class="sub" style="margin:0">Если ответ содержит <code>"Browser": "Chrome/…"</code> — браузер жив.</div>
+  <b>Живой просмотр</b>
+  <pre>CDP_URL=http://127.0.0.1:9223 node viewer/viewer.js</pre>
+  <div class="sub" style="margin:0">Скрипт печатает одноразовую ссылку <code>http://127.0.0.1:8099/?t=…</code> — по ней можно кликать и печатать в браузере агента. Ссылка живёт 15 минут и закрывается по простою.</div>
 </div>
 
 <div class="card">
   <b>Что внутри</b>
   <ul style="margin:8px 0 0; padding-left:20px; color:#bbb">
-    <li>Google Chrome 158, запуск без <code>--headless</code> и <code>--enable-automation</code></li>
-    <li>Xvfb 1920×1080 (у Umbrel нет GPU и экрана)</li>
+    <li>Brave 1.100 (Chromium 158), без <code>--headless</code> и <code>--enable-automation</code></li>
+    <li>Xvfb 1680×1050, openbox и tint2: окно как на обычном десктопе</li>
+    <li>PulseAudio: два медиаустройства, 48 кГц</li>
     <li>Постоянный профиль в <code>data/</code>: cookies, история, логины</li>
     <li>Русская локаль и таймзона <code>Europe/Moscow</code></li>
   </ul>
 </div>
 
-<script>
-  const host = location.hostname;
-  const cdp = 'http://' + host + ':9223/json/version';
-  document.getElementById('cdp').textContent = cdp;
-  document.getElementById('cdplink').href = cdp;
-  document.getElementById('cmd').textContent = 'curl -s ' + cdp;
-</script>
+<div class="card">
+  <b>Почему Brave</b>
+  <div class="sub" style="margin:0">29.11.2026: Ozon отдавал Google Chrome 403 даже с настоящей видеокартой, а Brave на том же железе и IP проходит челлендж — и на GPU, и на программном рендере. Подробности — в README репозитория.</div>
+</div>
 </body>
 </html>

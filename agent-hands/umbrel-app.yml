@@ -1,21 +1,26 @@
 manifestVersion: "2.0.0"
 id: agent-hands
 name: Agent Hands
-tagline: Настоящий Chrome для агента — руки на железе Umbrel
+tagline: Brave для агента — руки на железе Umbrel
 category: developer
-version: "1.0.9"
+version: "1.2.1"
 port: 8080
 description: >-
-  Контейнер с настоящим Google Chrome, которым управляет агент по CDP.
-  Внутри поднимается Xvfb, Chrome работает с постоянным профилем
-  (cookies, история, логины сохраняются между перезапусками).
-  CDP доступен контейнерам Umbrel: http://agent-hands_browser_1:9223/json/version
+  Контейнер с Brave (Chromium), которым управляет агент по CDP.
+  Внутри Xvfb, openbox, PulseAudio и постоянный профиль (cookies,
+  история, логины сохраняются между перезапусками).
+  Brave выбран потому, что антибот Ozon принимает его отпечаток, а Chrome
+  на том же железе и IP получает 403. GPU не нужен: Brave проходит Ozon
+  и на программном рендере. CDP доступен только контейнерам Umbrel:
+  http://agent-hands_browser_1:9223/json/version
 developer: Artem
 website: ""
 support: ""
 icon: https://raw.githubusercontent.com/artemius125/umbrel-apps/main/icon.svg
 gallery: []
 releaseNotes: >-
+  1.2.1 — Xvfb 1680×1050 (совпадает с screen после навигации), canary и тесты, viewer с одноразовой ссылкой.
+  1.2.0 — только Brave (Chrome и GPU-ветка удалены), просмотрщик с одноразовой ссылкой, healthcheck, профиль чинится без chown -R, CDP только в docker-сети.
   1.0.9 — PulseAudio по умолчанию 48 кГц (AudioContext как на десктопе).
   1.0.8 — виртуальные устройства 48 кГц: 2 mediaDevices и AudioContext 48000.
   1.0.7 — убраны унаследованные PULSE_SERVER/XDG_RUNTIME_DIR из образа.
@@ -24,6 +29,7 @@ releaseNotes: >-
   1.0.4 — починен запуск PulseAudio (устройства и 48 кГц), окно 1600x900 в openbox с панелью.
   1.0.3 — звук (null-sink/source), оконный менеджер с панелью, шрифты Ubuntu; CDP больше не публикуется в LAN, доступен только контейнерам Umbrel.
   1.0.2 — иконка грузится с GitHub, а не с локального сервера.
+  1.1.0 — браузер по умолчанию Brave 1.100: Ozon проходит челлендж (abt_att=1) и на llvmpipe, и с Intel GPU; CDP больше не публикуется в LAN.
   1.0.1 — страница статуса показывает готовую ссылку на CDP вместо неработающей проверки.
   1.0.0 — первый выпуск: Chrome 158, Xvfb 1920x1080, CDP-релей на 9223, постоянный профиль.
 dependencies: []
