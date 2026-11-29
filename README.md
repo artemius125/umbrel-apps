@@ -1,51 +1,74 @@
-# umbrel-apps
+# umbrel-apps — магазин приложений Umbrel
 
-Community app store для Umbrel. Сейчас в нём одно приложение — **Agent Hands**: настоящий Google Chrome, которым агент управляет по Chrome DevTools Protocol.
+Community app store. Сейчас в нём одно приложение — **Agent Hands**: настоящий Brave
+(Chromium), которым агент управляет по Chrome DevTools Protocol.
 
-## Установка
+Исходники продукта — в приватном репозитории
+[artemius125/agent-hands](https://github.com/artemius125/agent-hands). Здесь лежит только
+упаковка магазина: манифест, compose и статус-страница.
 
-1. Umbrel → App Store → Community App Stores → добавить магазин:
+## Установка на Umbrel
+
+1. Umbrel → App Store → ⋯ → Community App Stores → добавить:
 
    ```
    https://github.com/artemius125/umbrel-apps.git
    ```
 
 2. В магазине появится **Agent Hands** → Install.
+3. Плитка откроет статус-страницу с командой SSH-туннеля к CDP.
 
-После установки:
+## Два режима
 
-| Что | Где |
-|---|---|
-| Страница приложения | `http://<umbrel>:8080/` |
-| CDP-эндпоинт | `http://<umbrel>:9223/json/version` |
-| Профиль браузера | `<app-data>/agent-hands/data` |
+| Режим | Где | Рендер |
+|---|---|---|
+| **GPU (основной)** | Debian-сервер с `/dev/dri` | Weston headless + EGL → Intel/NVIDIA GL |
+| **Umbrel (резерв)** | этот магазин | Xvfb + Mesa llvmpipe (CPU) |
 
-## Что внутри приложения
+Один образ `agent-hands:1.3.0`, переключатель `DISPLAY_MODE=gpu|xvfb`.
+Umbrel-приложение всегда использует `xvfb`.
 
-- Google Chrome 158, запуск **без** `--headless` и `--enable-automation`.
-- Xvfb 1920×1080: у Umbrel нет ни GPU, ни экрана, поэтому WebGL программный (`llvmpipe`).
+## Что внутри Umbrel-режима
+
+- Brave 1.100 (Chromium 158), запуск без `--headless` и `--enable-automation`.
+- Xvfb 1680×1050, openbox и tint2: окно как на обычном десктопе.
+- PulseAudio: два медиаустройства, 48 кГц.
 - Постоянный профиль: cookies, история, логины переживают перезапуск.
 - Локаль `ru-RU`, таймзона `Europe/Moscow`.
-- Лимиты: 2 CPU, 2 ГБ RAM.
+- Лимиты: 2 CPU, 3 ГБ RAM.
 
-## Исходники образа
-
-`container/` — Dockerfile и скрипты запуска. Сборка:
+CDP **не публикуется в LAN**. Агент подключается по SSH-туннелю к IP контейнера:
 
 ```bash
-cd container
-docker build -t agent-hands:chrome .
+IP=$(ssh umbrel@<umbrel> "sudo docker inspect agent-hands_browser_1 \
+  --format '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}'")
+ssh -N -L 9223:$IP:9223 umbrel@<umbrel>
+curl -s http://127.0.0.1:9223/json/version
 ```
 
-Образ в манифесте приложения указывает на локальный registry (`192.168.0.81:5000`), потому что образ нигде не опубликован. Если планируешь ставить приложение на чужую Umbrel — собери образ и запушь его в доступный registry, затем обнови `agent-hands/docker-compose.yml`.
+## GPU-режим (Debian)
 
-## Обновление приложения
+Если нужен настоящий рендер — ставьте продукт на Debian-сервер с видеокартой:
 
-1. Правь файлы, поднимай `version` в `agent-hands/umbrel-app.yml`.
-2. Коммить и пуш в этот репозиторий.
-3. В Umbrel: App Store → обновить магазин → Update у приложения.
+```bash
+git clone <приватный-репозиторий> agent-hands
+cd agent-hands/deploy/debian
+./install.sh
+```
 
-## Ограничения
+Проверка: `ANGLE (Intel, Mesa Intel(R) HD Graphics (BYT), OpenGL ES 3.0)`.
+GPU не обязателен для Ozon (Brave проходит и на llvmpipe), но убирает `llvmpipe`
+из отпечатка и даёт скорость — дополнительный слой для сайтов, которые смотрят на рендер.
 
-- CDP слушает `0.0.0.0:9223` без авторизации: любой в локальной сети может управлять браузером. Закрывай файрволом или ходи через SSH-туннель.
-- Программный рендер (`llvmpipe`) и отсутствие медиаустройств — заметные признаки «сервера, а не десктопа». Для боевых сценариев руки лучше держать на машине с GPU.
+## Образ
+
+Образ лежит в локальном registry `192.168.0.81:5000/agent-hands:1.3.0`, потому что
+публичного registry нет. Если ставите на чужую Umbrel — соберите образ из приватного
+репозитория и запушьте в доступный registry, затем обновите `agent-hands/docker-compose.yml`.
+
+## Важно
+
+- Ozon отдаёт 403 как **первую ногу челленджа**, а не приговор; финал — `abt_att=1`.
+- Подмена отпечатка JS-патчами не используется и не помогает.
+- Автоматизированный доступ Avito/Ozon запрещён их соглашениями: риск — блокировка аккаунта и IP.
+- Логин и 2FA — только руками через живой просмотрщик.
